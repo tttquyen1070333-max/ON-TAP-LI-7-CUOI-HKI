@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn Tập KHTN 7 - Phân Môn Vật Lí</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js cho hiệu ứng âm thanh phản hồi (không dùng link âm thanh ngoài) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Nunito & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 50%, #dbeafe 100%);
+            min-height: 100vh;
+            color: #1e293b;
+        }
+        h1, h2, h3, .font-game {
+            font-family: 'Nunito', sans-serif;
+        }
+        /* Hiệu ứng nút bấm trò chơi nổi khối 3D */
+        .btn-game {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 0 0 rgba(0, 0, 0, 0.18);
+        }
+        .btn-game:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 0 rgba(0, 0, 0, 0.18);
+        }
+        .btn-primary {
+            background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+            box-shadow: 0 4px 0 0 #1d4ed8;
+        }
+        .btn-primary:hover:not(:disabled) {
+            background: linear-gradient(180deg, #60a5fa 0%, #3b82f6 100%);
+        }
+        .btn-primary:active:not(:disabled) {
+            box-shadow: 0 1px 0 0 #1d4ed8;
+        }
+        .btn-success {
+            background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+            box-shadow: 0 4px 0 0 #047857;
+        }
+        .btn-success:hover:not(:disabled) {
+            background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+        }
+        .btn-success:active:not(:disabled) {
+            box-shadow: 0 1px 0 0 #047857;
+        }
+        .option-card {
+            transition: all 0.2s ease;
+            border-width: 2px;
+        }
+        .option-card:hover:not(.locked) {
+            transform: translateY(-2px);
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.95); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        .animate-pop {
+            animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="p-3 sm:p-6 md:p-8 flex flex-col items-center justify-start">
+
+    <!-- Thanh thông tin học sinh & tiến độ (Ẩn ở màn hình chào mừng) -->
+    <header id="top-bar" class="hidden w-full max-w-4xl bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-indigo-100 p-4 mb-6 flex flex-wrap items-center justify-between gap-4 sticky top-3 z-30">
+        <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center font-game font-black text-xl shadow-md">
+                ⚡
+            </div>
+            <div>
+                <div class="text-xs font-semibold uppercase tracking-wider text-indigo-500">Thí sinh dự thi</div>
+                <div class="font-bold text-slate-800 text-sm sm:text-base">
+                    <span id="display-name">---</span> • Lớp: <span id="display-class" class="text-blue-600">---</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3 sm:gap-5">
+            <div class="bg-amber-50 border border-amber-200 px-3.5 py-1.5 rounded-xl flex items-center gap-2">
+                <span class="text-lg">🏆</span>
+                <div>
+                    <div class="text-[11px] font-bold text-amber-700 uppercase">Tổng điểm đạt được</div>
+                    <div class="font-game font-black text-amber-600 text-base sm:text-lg leading-none">
+                        <span id="live-score">0,00</span> <span class="text-xs font-semibold text-amber-700">/ 10,00 đ</span>
+                    </div>
+                </div>
+            </div>
+            <button onclick="scrollToResult()" class="btn-game bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl">
+                📊 Xem Thống Kê
+            </button>
+        </div>
+    </header>
+
+    <!-- MÀN HÌNH 1: NHẬP HỌ TÊN VÀ LỚP -->
+    <main id="welcome-screen" class="w-full max-w-xl bg-white rounded-3xl shadow-2xl border border-indigo-100 overflow-hidden animate-pop my-auto">
+        <div class="bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 p-6 sm:p-8 text-center text-white relative overflow-hidden">
+            <div class="inline-block bg-white/20 backdrop-blur-sm px-4 py-1 rounded-full text-xs font-bold tracking-wider uppercase mb-3">
+                Chương Trình KHTN Lớp 7
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-black tracking-tight leading-snug">
+                HƯỚNG DẪN ÔN TẬP KHTN 7<br>PHÂN MÔN VẬT LÍ
+            </h1>
+            <p class="text-blue-100 text-sm mt-2">
+                Chinh phục trọn vẹn 18 câu hỏi trắc nghiệm và tự luận để đạt điểm tối đa!
+            </p>
+        </div>
+
+        <div class="p-6 sm:p-8 space-y-5">
+            <div class="bg-blue-50/80 border border-blue-200 rounded-2xl p-4 text-xs sm:text-sm text-slate-700 space-y-1.5">
+                <div class="font-bold text-blue-800 flex items-center gap-1.5">
+                    <span>📌</span> Quy tắc làm bài & chấm điểm (Thang điểm 10):
+                </div>
+                <ul class="list-disc list-inside space-y-1 text-slate-600">
+                    <li><strong>Phần I (Câu 1 – 12):</strong> Chọn 1 phương án đúng nhất (<strong>4,00 điểm</strong> • 1/3 điểm/câu). Chọn xong hiện ngay đáp án đúng.</li>
+                    <li><strong>Phần II (Câu 13 – 15):</strong> Nhập đáp án vào ô trống và bấm <strong>Nộp đáp án</strong> (<strong>3,00 điểm</strong> • 0,50 điểm/ý).</li>
+                    <li><strong>Phần III (Câu 16 – 18):</strong> Nhập đáp án tự luận chính xác từng chữ theo nội dung ôn tập (<strong>3,00 điểm</strong> • 0,50 điểm/ý).</li>
+                </ul>
+            </div>
+
+            <form id="start-form" class="space-y-4" onsubmit="startGame(event)">
+                <div>
+                    <label for="student-name" class="block text-sm font-bold text-slate-700 mb-1.5">
+                        HỌ VÀ TÊN HỌC SINH <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="text" id="student-name" placeholder="Ví dụ: Nguyễn Văn An"
+                        class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/15 outline-none font-medium text-slate-800 transition">
+                </div>
+
+                <div>
+                    <label for="student-class" class="block text-sm font-bold text-slate-700 mb-1.5">
+                        LỚP <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="text" id="student-class" placeholder="Ví dụ: 7A1"
+                        class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/15 outline-none font-medium text-slate-800 transition">
+                </div>
+
+                <div id="welcome-error" class="hidden bg-rose-50 border border-rose-200 text-rose-600 text-sm font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2">
+                    <span>⚠️</span> <span>Vui lòng nhập đầy đủ Họ tên và Lớp trước khi bắt đầu!</span>
+                </div>
+
+                <button type="submit" class="w-full btn-game btn-primary text-white font-game font-extrabold text-lg py-3.5 rounded-2xl mt-2 flex items-center justify-center gap-2">
+                    <span>🚀</span> BẮT ĐẦU LÀM BÀI ÔN TẬP
+                </button>
+            </form>
+        </div>
+    </main>
+
+    <!-- MÀN HÌNH 2: KHU VỰC LÀM BÀI TRÒ CHƠI -->
+    <div id="quiz-container" class="hidden w-full max-w-4xl space-y-8 pb-16">
+        
+        <!-- PHẦN I: TRẮC NGHIỆM NHIỀU LỰA CHỌN -->
+        <section class="bg-white rounded-3xl shadow-xl border border-indigo-100 overflow-hidden">
+            <div class="bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-4 text-white flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-lg sm:text-xl font-extrabold">I. PHẦN TRẮC NGHIỆM NHIỀU LỰA CHỌN</h2>
+                <span class="bg-white/20 text-xs font-bold px-3 py-1 rounded-full">12 câu • 4,00 điểm</span>
+            </div>
+            <div id="part1-list" class="p-5 sm:p-7 space-y-6"></div>
+        </section>
+
+        <!-- PHẦN II: TRẢ LỜI NGẮN -->
+        <section class="bg-white rounded-3xl shadow-xl border border-indigo-100 overflow-hidden">
+            <div class="bg-gradient-to-r from-teal-600 to-emerald-600 px-6 py-4 text-white flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-lg sm:text-xl font-extrabold">II. PHẦN TRẢ LỜI NGẮN</h2>
+                <span class="bg-white/20 text-xs font-bold px-3 py-1 rounded-full">3 câu • 3,00 điểm</span>
+            </div>
+            <div class="bg-teal-50/70 border-b border-teal-100 px-6 py-3 text-xs sm:text-sm text-teal-800 font-medium">
+                💡 Lưu ý: Hệ thống kiểm tra chính xác từng chữ/kí hiệu theo đáp án chuẩn. Nhập xong bấm nút <strong>Nộp đáp án</strong> để kiểm tra ngay!
+            </div>
+            <div id="part2-list" class="p-5 sm:p-7 space-y-6"></div>
+        </section>
+
+        <!-- PHẦN III: TỰ LUẬN -->
+        <section class="bg-white rounded-3xl shadow-xl border border-indigo-100 overflow-hidden">
+            <div class="bg-gradient-to-r from-purple-600 to-fuchsia-600 px-6 py-4 text-white flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-lg sm:text-xl font-extrabold">III. PHẦN TỰ LUẬN</h2>
+                <span class="bg-white/20 text-xs font-bold px-3 py-1 rounded-full">3 câu • 3,0 điểm</span>
+            </div>
+            <div class="bg-purple-50/70 border-b border-purple-100 px-6 py-3 text-xs sm:text-sm text-purple-800 font-medium">
+                ✍️ Lưu ý: Nhập đầy đủ câu trả lời vào từng khung ý a), b) và bấm <strong>Nộp bài tự luận</strong>. Hệ thống đối chiếu chính xác từng chữ (không phân biệt chữ hoa, chữ thường và không bắt buộc dấu chấm cuối câu).
+            </div>
+            <div id="part3-list" class="p-5 sm:p-7 space-y-6"></div>
+        </section>
+
+        <!-- BẢNG THỐNG KÊ KẾT QUẢ BÊN CẠNH HỌ TÊN HỌC SINH -->
+        <section id="result-board" class="bg-white rounded-3xl shadow-2xl border-2 border-indigo-200 overflow-hidden">
+            <div class="bg-gradient-to-r from-slate-800 via-indigo-900 to-slate-800 px-6 py-5 text-white flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl">🎓</span>
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-black uppercase tracking-wide">Bảng Thống Kê Kết Quả Ôn Tập</h2>
+                        <p class="text-indigo-200 text-xs">Cập nhật tự động theo từng câu trả lời của học sinh</p>
+                    </div>
+                </div>
+                <button onclick="resetGame()" class="btn-game bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl border border-white/20">
+                    🔄 Làm lại từ đầu
+                </button>
+            </div>
+
+            <div class="p-6 sm:p-8">
+                <!-- Khung hiển thị Họ tên + Lớp bên cạnh Điểm đạt được -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch bg-gradient-to-br from-indigo-50 via-blue-50 to-white border-2 border-indigo-100 rounded-2xl p-5 sm:p-6">
+                    <!-- Cột trái: Thông tin học sinh -->
+                    <div class="md:col-span-7 flex flex-col justify-center space-y-3 border-b md:border-b-0 md:border-r border-indigo-200/80 pb-4 md:pb-0 md:pr-6">
+                        <div class="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-indigo-600 bg-indigo-100/80 w-fit px-3 py-1 rounded-full">
+                            Thông tin học sinh
+                        </div>
+                        <div class="space-y-1.5">
+                            <div class="text-sm text-slate-500 font-medium">Họ và tên học sinh:</div>
+                            <div id="stat-name" class="text-2xl sm:text-3xl font-game font-black text-slate-800 break-words">---</div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-4 pt-1">
+                            <div class="bg-white px-4 py-2 rounded-xl border border-indigo-100 shadow-sm">
+                                <span class="text-xs text-slate-500 font-semibold">Lớp: </span>
+                                <span id="stat-class" class="text-base font-extrabold text-indigo-700">---</span>
+                            </div>
+                            <div class="bg-white px-4 py-2 rounded-xl border border-indigo-100 shadow-sm">
+                                <span class="text-xs text-slate-500 font-semibold">Tiến độ: </span>
+                                <span id="stat-progress" class="text-base font-extrabold text-emerald-600">0 / 18 câu</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cột phải: Điểm đạt được -->
+                    <div class="md:col-span-5 flex flex-col items-center justify-center text-center bg-white rounded-2xl p-5 shadow-md border border-indigo-100">
+                        <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1">Tổng Điểm Đạt Được (Thang Điểm 10)</div>
+                        <div class="flex items-baseline justify-center gap-1">
+                            <span id="stat-total-score" class="text-4xl sm:text-5xl font-game font-black text-blue-600">0,00</span>
+                            <span class="text-lg font-bold text-slate-400">/ 10,00 đ</span>
+                        </div>
+                        <div class="mt-2 text-xs font-semibold text-slate-500">
+                            Cấu trúc: Trắc nghiệm <span class="font-bold text-blue-600">4đ</span> + Trả lời ngắn <span class="font-bold text-emerald-600">3đ</span> + Tự luận <span class="font-bold text-purple-600">3đ</span>
+                        </div>
+                        <div id="stat-rank-badge" class="mt-3 px-4 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600">
+                            Đang thực hiện bài ôn tập...
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chi tiết điểm từng phần -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
+                    <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 space-y-1">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-blue-700 uppercase">Phần I: Trắc nghiệm</span>
+                            <span class="text-[11px] font-semibold bg-blue-100 text-blue-700 px-2 py-0.5 rounded-md">4,00đ / 12 câu</span>
+                        </div>
+                        <div class="pt-1 flex items-baseline justify-between">
+                            <span id="stat-p1-score" class="text-2xl font-game font-black text-blue-800">0,00 / 4,00 đ</span>
+                            <span id="stat-p1-count" class="text-xs font-bold text-blue-600">Đúng 0/12 câu</span>
+                        </div>
+                    </div>
+                    <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-1">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-emerald-700 uppercase">Phần II: Trả lời ngắn</span>
+                            <span class="text-[11px] font-semibold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-md">0,50đ / ý</span>
+                        </div>
+                        <div class="pt-1 flex items-baseline justify-between">
+                            <span id="stat-p2-score" class="text-2xl font-game font-black text-emerald-800">0,00 / 3,00 đ</span>
+                            <span id="stat-p2-count" class="text-xs font-bold text-emerald-600">Đúng 0/6 ý</span>
+                        </div>
+                    </div>
+                    <div class="bg-purple-50/70 border border-purple-200 rounded-2xl p-4 space-y-1">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-purple-700 uppercase">Phần III: Tự luận</span>
+                            <span class="text-[11px] font-semibold bg-purple-100 text-purple-700 px-2 py-0.5 rounded-md">0,50đ / ý</span>
+                        </div>
+                        <div class="pt-1 flex items-baseline justify-between">
+                            <span id="stat-p3-score" class="text-2xl font-game font-black text-purple-800">0,00 / 3,00 đ</span>
+                            <span id="stat-p3-count" class="text-xs font-bold text-purple-600">Đúng 0/6 ý</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        /**
+         * DỮ LIỆU CÂU HỎI VÀ ĐÁP ÁN CHÍNH XÁC TỪNG CHỮ THEO TÀI LIỆU ĐÍNH KÈM
+         */
+        const mcqData = [
+            {
+                id: 1,
+                question: "Câu 1. Đơn vị đo tần số là gì?",
+                options: [
+                    { key: "A", text: "A. Mét (m)." },
+                    { key: "B", text: "B. Giây (s)." },
+                    { key: "C", text: "C. Hertz (Hz)." },
+                    { key: "D", text: "D. Mét trên giây (m/s)" }
+                ],
+                correct: "C",
+                points: 4 / 12
+            },
+            {
+                id: 2,
+                question: "Câu 2. Độ to của âm có liên quan đến đại lượng nào của sóng âm?",
+                options: [
+                    { key: "A", text: "A. Tần số." },
+                    { key: "B", text: "B. Bước sóng." },
+                    { key: "C", text: "C. Biên độ." },
+                    { key: "D", text: "D. Tốc độ truyền âm." }
+                ],
+                correct: "C",
+                points: 4 / 12
+            },
+            {
+                id: 3,
+                question: "Câu 3. Để chứng minh âm truyền qua chất rắn, em chọn cách nào?",
+                options: [
+                    { key: "A", text: "A. Gõ thìa vào bàn và quan sát." },
+                    { key: "B", text: "B. Gõ một đầu thanh kim loại, áp tai vào đầu kia." },
+                    { key: "C", text: "C. Gõ thìa trong không khí." },
+                    { key: "D", text: "D. Quan sát thanh kim loại khi gõ." }
+                ],
+                correct: "B",
+                points: 4 / 12
+            },
+            {
+                id: 4,
+                question: "Câu 4. Gõ một đầu thanh kim loại, sau đó thay bằng thanh gỗ. Cả hai lần đều nghe được âm ở đầu kia. Kết luận nào đúng?",
+                options: [
+                    { key: "A", text: "A. Chỉ kim loại truyền âm." },
+                    { key: "B", text: "B. Chất rắn có thể truyền âm." },
+                    { key: "C", text: "C. Chỉ gỗ truyền âm." },
+                    { key: "D", text: "D. Chất rắn không truyền âm." }
+                ],
+                correct: "B",
+                points: 4 / 12
+            },
+            {
+                id: 5,
+                question: "Câu 5. Kí hiệu đơn vị của tần số là gì?",
+                options: [
+                    { key: "A", text: "A. Hz." },
+                    { key: "B", text: "B. dB." },
+                    { key: "C", text: "C. m." },
+                    { key: "D", text: "D. s." }
+                ],
+                correct: "A",
+                points: 4 / 12
+            },
+            {
+                id: 6,
+                question: "Câu 6. Khi biên độ dao động của nguồn âm càng lớn thì âm phát ra có đặc điểm gì?",
+                options: [
+                    { key: "A", text: "A. Càng to." },
+                    { key: "B", text: "B. Càng nhỏ." },
+                    { key: "C", text: "C. Càng cao." },
+                    { key: "D", text: "D. Càng thấp." }
+                ],
+                correct: "A",
+                points: 4 / 12
+            },
+            {
+                id: 7,
+                question: "Câu 7. Muốn kiểm tra âm truyền qua nước, em nên làm gì?",
+                options: [
+                    { key: "A", text: "A. Gõ hai viên sỏi trên mặt bàn." },
+                    { key: "B", text: "B. Gõ hai vật dưới nước và lắng nghe qua thành bình." },
+                    { key: "C", text: "C. Đưa hai vật lên khỏi mặt nước rồi gõ." },
+                    { key: "D", text: "D. Chỉ quan sát hai vật va chạm." }
+                ],
+                correct: "B",
+                points: 4 / 12
+            },
+            {
+                id: 8,
+                question: "Câu 8. Để kết quả thí nghiệm âm truyền trong nước đáng tin cậy hơn, em nên làm gì?",
+                options: [
+                    { key: "A", text: "A. Chỉ thử một lần." },
+                    { key: "B", text: "B. Lặp lại thí nghiệm với cách bố trí tương tự." },
+                    { key: "C", text: "C. Thay nước bằng không khí." },
+                    { key: "D", text: "D. Không cần lắng nghe âm." }
+                ],
+                correct: "B",
+                points: 4 / 12
+            },
+            {
+                id: 9,
+                question: "Câu 9. Để chứng minh âm truyền qua không khí, em chọn cách nào?",
+                options: [
+                    { key: "A", text: "A. Gảy đàn và đứng cách đàn một khoảng để nghe." },
+                    { key: "B", text: "B. Áp tai vào thân đàn." },
+                    { key: "C", text: "C. Đặt đàn dưới nước." },
+                    { key: "D", text: "D. Bịt tai khi gảy đàn." }
+                ],
+                correct: "A",
+                points: 4 / 12
+            },
+            {
+                id: 10,
+                question: "Câu 10. Phương án nào chứng minh âm truyền được trong chất rắn, lỏng và khí?",
+                options: [
+                    { key: "A", text: "A. Gõ thanh kim loại, gõ hai vật dưới nước, gảy đàn trong không khí." },
+                    { key: "B", text: "B. Gảy đàn, thổi sáo, gõ trống trong không khí." },
+                    { key: "C", text: "C. Gõ bàn, gõ đá, gõ kim loại." },
+                    { key: "D", text: "D. Gõ hai vật dưới nước và gảy đàn trong không khí." }
+                ],
+                correct: "A",
+                points: 4 / 12
+            },
+            {
+                id: 11,
+                question: "Câu 11. Đại lượng nào sau đây được đo bằng đơn vị hertz (Hz)?",
+                options: [
+                    { key: "A", text: "A. Biên độ." },
+                    { key: "B", text: "B. Tần số." },
+                    { key: "C", text: "C. Độ to của âm." },
+                    { key: "D", text: "D. Tốc độ truyền âm." }
+                ],
+                correct: "B",
+                points: 4 / 12
+            },
+            {
+                id: 12,
+                question: "Câu 12. Hai âm phát ra từ cùng một nguồn âm, âm thứ nhất có biên độ dao động lớn hơn âm thứ hai. Nhận xét nào đúng?",
+                options: [
+                    { key: "A", text: "A. Âm thứ nhất to hơn âm thứ hai." },
+                    { key: "B", text: "B. Âm thứ nhất nhỏ hơn âm thứ hai." },
+                    { key: "C", text: "C. Hai âm có độ to như nhau." },
+                    { key: "D", text: "D. Âm thứ nhất có tần số lớn hơn." }
+                ],
+                correct: "A",
+                points: 4 / 12
+            }
+        ];
+
+        const shortAnswerData = [
+            {
+                id: 13,
+                title: "Câu 13. (1,0 điểm) Khi đo tốc độ của một vật bằng đồng hồ bấm giây, người ta cần xác định:",
+                parts: [
+                    {
+                        subKey: "a",
+                        prompt: "a) Đại lượng nào được đo bằng đồng hồ bấm giây? (0,50 điểm)",
+                        answer: "t",
+                        points: 0.5
+                    },
+                    {
+                        subKey: "b",
+                        prompt: "b) Đại lượng nào cần đo thêm để tính tốc độ? (0,50 điểm)",
+                        answer: "s",
+                        points: 0.5
+                    }
+                ]
+            },
+            {
+                id: 14,
+                title: "Câu 14. (1,0 điểm) Khi kiểm tra tốc độ phương tiện giao thông bằng thiết bị bắn tốc độ:",
+                parts: [
+                    {
+                        subKey: "a",
+                        prompt: "a) Thiết bị dùng để kiểm tra đại lượng nào của phương tiện? (0,50 điểm)",
+                        answer: "v",
+                        points: 0.5
+                    },
+                    {
+                        subKey: "b",
+                        prompt: "b) Kết quả đo thường được hiển thị bằng đơn vị nào? (0,50 điểm)",
+                        answer: "km/h",
+                        points: 0.5
+                    }
+                ]
+            },
+            {
+                id: 15,
+                title: "Câu 15. (1,0 điểm) Trong thí nghiệm đo tốc độ bằng cổng quang điện:",
+                parts: [
+                    {
+                        subKey: "a",
+                        prompt: "a) Với cùng một quãng đường, vật đi hết thời gian càng ngắn thì tốc độ càng lớn hay nhỏ? (0,50 điểm)",
+                        answer: "Lớn",
+                        points: 0.5
+                    },
+                    {
+                        subKey: "b",
+                        prompt: "b) Với cùng một thời gian, vật đi được quãng đường càng dài thì tốc độ càng lớn hay nhỏ? (0,50 điểm)",
+                        answer: "Lớn",
+                        points: 0.5
+                    }
+                ]
+            }
+        ];
+
+        const essayData = [
+            {
+                id: 16,
+                title: "Câu 16. (1,0 điểm)",
+                stem: "Một học sinh sử dụng đàn guitar gảy lần lượt hai dây đàn và dùng ứng dụng đo tần số âm trên điện thoại. Kết quả thu được: dây thứ nhất phát ra âm có tần số 250 Hz, dây thứ hai phát ra âm có tần số 500 Hz.",
+                parts: [
+                    {
+                        subKey: "a",
+                        prompt: "a) Dựa vào kết quả đo, xác định dây đàn phát ra âm cao hơn.",
+                        answer: "Dây đàn thứ hai phát ra âm cao hơn.",
+                        points: 0.5
+                    },
+                    {
+                        subKey: "b",
+                        prompt: "b) Từ kết quả thí nghiệm trên, hãy rút ra nhận xét về mối liên hệ giữa tần số và độ cao của âm.",
+                        answer: "Tần số âm càng lớn thì âm phát ra càng cao.",
+                        points: 0.5
+                    }
+                ]
+            },
+            {
+                id: 17,
+                title: "Câu 17. (1,0 điểm)",
+                stem: "Một học sinh sử dụng đàn guitar gảy lần lượt hai dây đàn và dùng ứng dụng đo tần số âm trên điện thoại. Kết quả thu được: dây thứ nhất phát ra âm có tần số 200 Hz, dây thứ hai phát ra âm có tần số 400 Hz.",
+                parts: [
+                    {
+                        subKey: "a",
+                        prompt: "a) Dựa vào kết quả đo, xác định dây đàn phát ra âm cao hơn.",
+                        answer: "Dây đàn thứ hai phát ra âm cao hơn.",
+                        points: 0.5
+                    },
+                    {
+                        subKey: "b",
+                        prompt: "b) Từ kết quả thí nghiệm trên, hãy rút ra nhận xét về mối liên hệ giữa tần số và độ cao của âm.",
+                        answer: "Tần số âm càng lớn thì âm phát ra càng cao.",
+                        points: 0.5
+                    }
+                ]
+            },
+            {
+                id: 18,
+                title: "Câu 18. (1,0 điểm)",
+                stem: "Một học sinh sử dụng phần mềm tạo âm thanh để phát hai âm có tần số lần lượt là 250 Hz và 500 Hz.",
+                parts: [
+                    {
+                        subKey: "a",
+                        prompt: "a) Hãy cho biết âm nào có độ cao lớn hơn.",
+                        answer: "Âm có tần số 500 Hz có độ cao lớn hơn.",
+                        points: 0.5
+                    },
+                    {
+                        subKey: "b",
+                        prompt: "b) Nếu muốn tạo ra âm có độ cao thấp hơn âm 250 Hz thì học sinh cần điều chỉnh tần số như thế nào?",
+                        answer: "Cần giảm tần số xuống nhỏ hơn 250 Hz.",
+                        points: 0.5
+                    }
+                ]
+            }
+        ];
+
+        // Trạng thái trò chơi
+        const state = {
+            studentName: "",
+            studentClass: "",
+            mcqAnswers: {},       // { 1: { selected: 'C', isCorrect: true } }
+            shortAnswers: {},     // { '13a': { value: 't', isCorrect: true, attempts: 1 } }
+            essayAnswers: {}      // { '16a': { value: '...', isCorrect: true, attempts: 1 } }
+        };
+
+        // Âm thanh phản hồi bằng Tone.js
+        let synth = null;
+        function playSound(isSuccess) {
+            try {
+                if (typeof Tone === 'undefined') return;
+                if (!synth) {
+                    synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                }
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const now = Tone.now();
+                if (isSuccess) {
+                    synth.triggerAttackRelease("C5", "16n", now);
+                    synth.triggerAttackRelease("E5", "16n", now + 0.08);
+                    synth.triggerAttackRelease("G5", "8n", now + 0.16);
+                } else {
+                    synth.triggerAttackRelease("E3", "16n", now);
+                    synth.triggerAttackRelease("C3", "8n", now + 0.1);
+                }
+            } catch (e) {
+                // Bỏ qua lỗi âm thanh nếu trình duyệt chặn tự động phát
+            }
+        }
+
+        // Bắt đầu trò chơi
+        function startGame(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById("student-name").value.trim();
+            const classInput = document.getElementById("student-class").value.trim();
+            const errorBox = document.getElementById("welcome-error");
+
+            if (!nameInput || !classInput) {
+                errorBox.classList.remove("hidden");
+                errorBox.classList.add("animate-shake");
+                setTimeout(() => errorBox.classList.remove("animate-shake"), 450);
+                return;
+            }
+
+            errorBox.classList.add("hidden");
+            state.studentName = nameInput;
+            state.studentClass = classInput;
+
+            // Cập nhật giao diện thông tin học sinh
+            document.getElementById("display-name").textContent = state.studentName;
+            document.getElementById("display-class").textContent = state.studentClass;
+            document.getElementById("stat-name").textContent = state.studentName;
+            document.getElementById("stat-class").textContent = state.studentClass;
+
+            document.getElementById("welcome-screen").classList.add("hidden");
+            document.getElementById("top-bar").classList.remove("hidden");
+            document.getElementById("quiz-container").classList.remove("hidden");
+
+            renderAllSections();
+            updateStats();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Vẽ toàn bộ 3 phần câu hỏi
+        function renderAllSections() {
+            renderPart1();
+            renderPart2();
+            renderPart3();
+        }
+
+        // PHẦN I: TRẮC NGHIỆM NHIỀU LỰA CHỌN
+        function renderPart1() {
+            const container = document.getElementById("part1-list");
+            container.innerHTML = mcqData.map(q => {
+                const optionsHtml = q.options.map(opt => `
+                    <button type="button"
+                        id="mcq-btn-${q.id}-${opt.key}"
+                        onclick="selectMcq(${q.id}, '${opt.key}')"
+                        class="option-card w-full text-left p-3.5 sm:p-4 rounded-2xl border-slate-200 bg-slate-50/70 font-medium text-slate-700 flex items-center justify-between gap-3">
+                        <span>${opt.text}</span>
+                        <span id="mcq-icon-${q.id}-${opt.key}" class="text-lg font-bold"></span>
+                    </button>
+                `).join("");
+
+                return `
+                    <div id="mcq-card-${q.id}" class="p-5 rounded-2xl border border-slate-200 bg-white shadow-sm space-y-3.5">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div class="font-bold text-slate-800 text-base sm:text-lg leading-relaxed flex-1">
+                                ${q.question}
+                            </div>
+                            <span class="text-xs font-extrabold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-lg whitespace-nowrap">
+                                0,33 điểm
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            ${optionsHtml}
+                        </div>
+                        <div id="mcq-feedback-${q.id}" class="hidden rounded-xl p-3.5 text-sm font-semibold"></div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function selectMcq(questionId, chosenKey) {
+            if (state.mcqAnswers[questionId]) return; // Đã chọn thì khóa phương án
+
+            const q = mcqData.find(item => item.id === questionId);
+            const isCorrect = (chosenKey === q.correct);
+            state.mcqAnswers[questionId] = { selected: chosenKey, isCorrect };
+
+            playSound(isCorrect);
+
+            // Khóa tất cả nút của câu này và tô màu đáp án đúng / sai
+            q.options.forEach(opt => {
+                const btn = document.getElementById(`mcq-btn-${questionId}-${opt.key}`);
+                const icon = document.getElementById(`mcq-icon-${questionId}-${opt.key}`);
+                btn.classList.add("locked", "cursor-default");
+
+                if (opt.key === q.correct) {
+                    btn.classList.remove("border-slate-200", "bg-slate-50/70", "text-slate-700");
+                    btn.classList.add("border-emerald-500", "bg-emerald-50", "text-emerald-900", "font-bold");
+                    icon.textContent = "✅";
+                } else if (opt.key === chosenKey && !isCorrect) {
+                    btn.classList.remove("border-slate-200", "bg-slate-50/70", "text-slate-700");
+                    btn.classList.add("border-rose-500", "bg-rose-50", "text-rose-900");
+                    icon.textContent = "❌";
+                } else {
+                    btn.classList.add("opacity-60");
+                }
+            });
+
+            const correctObj = q.options.find(o => o.key === q.correct);
+            const feedback = document.getElementById(`mcq-feedback-${questionId}`);
+            feedback.classList.remove("hidden");
+
+            if (isCorrect) {
+                feedback.className = "rounded-xl p-3.5 text-sm font-semibold bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-2 animate-pop";
+                feedback.innerHTML = `<span>🎉</span> <span>Chính xác! Đáp án đúng là: <strong>${correctObj.text}</strong> (+0,33 điểm)</span>`;
+            } else {
+                feedback.className = "rounded-xl p-3.5 text-sm font-semibold bg-rose-50 border border-rose-200 text-rose-800 flex items-center gap-2 animate-pop";
+                feedback.innerHTML = `<span>⚠️</span> <span>Chưa chính xác! Đáp án đúng là: <strong class="text-emerald-700 underline">${correctObj.text}</strong></span>`;
+            }
+
+            updateStats();
+        }
+
+        // PHẦN II: TRẢ LỜI NGẮN
+        function renderPart2() {
+            const container = document.getElementById("part2-list");
+            container.innerHTML = shortAnswerData.map(q => {
+                const partsHtml = q.parts.map(p => {
+                    const keyId = `${q.id}${p.subKey}`;
+                    return `
+                        <div class="bg-slate-50/90 border border-slate-200 rounded-2xl p-4 space-y-2.5">
+                            <label for="input-${keyId}" class="block font-semibold text-slate-800 text-sm sm:text-base">
+                                ${p.prompt}
+                            </label>
+                            <div class="flex flex-col sm:flex-row gap-2.5">
+                                <input type="text" id="input-${keyId}" autocomplete="off"
+                                    placeholder="Nhập đáp án chính xác vào đây..."
+                                    onkeydown="if(event.key==='Enter') checkTextAnswer('short', ${q.id}, '${p.subKey}')"
+                                    class="flex-1 px-4 py-2.5 rounded-xl border-2 border-slate-300 focus:border-teal-500 focus:ring-4 focus:ring-teal-500/15 outline-none font-bold text-slate-800 bg-white transition">
+                                <button type="button" id="btn-${keyId}"
+                                    onclick="checkTextAnswer('short', ${q.id}, '${p.subKey}')"
+                                    class="btn-game btn-success text-white font-bold text-sm px-5 py-2.5 rounded-xl whitespace-nowrap">
+                                    Nộp đáp án
+                                </button>
+                            </div>
+                            <div id="fb-${keyId}" class="hidden rounded-xl p-3 text-xs sm:text-sm font-medium"></div>
+                        </div>
+                    `;
+                }).join("");
+
+                return `
+                    <div class="p-5 rounded-2xl border border-slate-200 bg-white shadow-sm space-y-4">
+                        <div class="font-bold text-slate-800 text-base sm:text-lg">${q.title}</div>
+                        <div class="space-y-3">${partsHtml}</div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        // PHẦN III: TỰ LUẬN
+        function renderPart3() {
+            const container = document.getElementById("part3-list");
+            container.innerHTML = essayData.map(q => {
+                const partsHtml = q.parts.map(p => {
+                    const keyId = `${q.id}${p.subKey}`;
+                    return `
+                        <div class="bg-slate-50/90 border border-slate-200 rounded-2xl p-4 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <label for="input-${keyId}" class="block font-semibold text-slate-800 text-sm sm:text-base flex-1">
+                                    ${p.prompt}
+                                </label>
+                                <span class="text-xs font-extrabold text-purple-700 bg-purple-100/80 border border-purple-200 px-2.5 py-0.5 rounded-lg whitespace-nowrap">
+                                    0,50 điểm
+                                </span>
+                            </div>
+                            <textarea id="input-${keyId}" rows="2"
+                                placeholder="Nhập câu trả lời chính xác từng chữ..."
+                                class="w-full px-4 py-2.5 rounded-xl border-2 border-slate-300 focus:border-purple-500 focus:ring-4 focus:ring-purple-500/15 outline-none font-medium text-slate-800 bg-white transition"></textarea>
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-xs text-slate-500">Kiểm tra chính xác từng chữ (không phân biệt chữ hoa, chữ thường, có thể bỏ dấu chấm cuối).</span>
+                                <button type="button" id="btn-${keyId}"
+                                    onclick="checkTextAnswer('essay', ${q.id}, '${p.subKey}')"
+                                    class="btn-game bg-purple-600 hover:bg-purple-500 text-white font-bold text-sm px-5 py-2.5 rounded-xl">
+                                    Nộp bài tự luận
+                                </button>
+                            </div>
+                            <div id="fb-${keyId}" class="hidden rounded-xl p-3.5 text-xs sm:text-sm"></div>
+                        </div>
+                    `;
+                }).join("");
+
+                return `
+                    <div class="p-5 rounded-2xl border border-slate-200 bg-white shadow-sm space-y-4">
+                        <div class="space-y-1.5">
+                            <div class="font-extrabold text-purple-800 text-base sm:text-lg">${q.title}</div>
+                            <p class="text-slate-700 text-sm sm:text-base leading-relaxed bg-purple-50/50 p-3.5 rounded-xl border border-purple-100">
+                                ${q.stem}
+                            </p>
+                        </div>
+                        <div class="space-y-3.5">${partsHtml}</div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        /**
+         * HÀM SO SÁNH CHÍNH XÁC TỪNG CHỮ VÀ BÁO LỖI CHI TIẾT NGAY SAU KHI NỘP
+         */
+        function checkTextAnswer(sectionType, questionId, subKey) {
+            const keyId = `${questionId}${subKey}`;
+            const dataset = sectionType === 'short' ? shortAnswerData : essayData;
+            const store = sectionType === 'short' ? state.shortAnswers : state.essayAnswers;
+
+            const qObj = dataset.find(item => item.id === questionId);
+            const pObj = qObj.parts.find(p => p.subKey === subKey);
+
+            const inputEl = document.getElementById(`input-${keyId}`);
+            const btnEl = document.getElementById(`btn-${keyId}`);
+            const fbEl = document.getElementById(`fb-${keyId}`);
+
+            // Chuẩn hóa khoảng trắng thừa ở hai đầu và giữ nguyên từng kí tự chuẩn hóa NFC tiếng Việt
+            const userRaw = inputEl.value.trim().normalize("NFC");
+            const expected = pObj.answer.trim().normalize("NFC");
+
+            if (!userRaw) {
+                fbEl.classList.remove("hidden");
+                fbEl.className = "rounded-xl p-3 text-xs sm:text-sm font-semibold bg-amber-50 border border-amber-300 text-amber-800 animate-shake";
+                fbEl.innerHTML = `⚠️ Bạn chưa nhập nội dung trả lời! Hãy nhập đáp án rồi bấm nộp.`;
+                inputEl.focus();
+                return;
+            }
+
+            // Phần tự luận không phân biệt chữ hoa, chữ thường và không bắt buộc dấu chấm cuối câu
+            const isEssay = (sectionType === 'essay');
+            const cleanUser = isEssay ? userRaw.replace(/\.+$/, "").trim() : userRaw;
+            const cleanExpected = isEssay ? expected.replace(/\.+$/, "").trim() : expected;
+
+            const isExactMatch = isEssay
+                ? (cleanUser.toLocaleLowerCase('vi-VN') === cleanExpected.toLocaleLowerCase('vi-VN'))
+                : (cleanUser === cleanExpected);
+            const prevAttempts = store[keyId] ? store[keyId].attempts : 0;
+
+            store[keyId] = {
+                value: userRaw,
+                isCorrect: isExactMatch,
+                attempts: prevAttempts + 1,
+                points: isExactMatch ? pObj.points : 0
+            };
+
+            fbEl.classList.remove("hidden");
+            playSound(isExactMatch);
+
+            if (isExactMatch) {
+                inputEl.disabled = true;
+                inputEl.classList.remove("border-slate-300", "border-rose-500");
+                inputEl.classList.add("border-emerald-500", "bg-emerald-50/60", "text-emerald-900", "font-bold");
+
+                btnEl.disabled = true;
+                btnEl.textContent = "Đã đạt điểm ✓";
+                btnEl.className = "bg-emerald-600 text-white font-bold text-sm px-5 py-2.5 rounded-xl opacity-90 cursor-default";
+
+                fbEl.className = "rounded-xl p-3.5 text-xs sm:text-sm font-semibold bg-emerald-50 border border-emerald-200 text-emerald-800 animate-pop";
+                fbEl.innerHTML = `🎉 <strong>Chính xác từng chữ!</strong> Bạn nhận được <strong>+${formatNum(pObj.points)} điểm</strong>.`;
+            } else {
+                inputEl.classList.remove("border-slate-300");
+                inputEl.classList.add("border-rose-500", "animate-shake");
+                setTimeout(() => inputEl.classList.remove("animate-shake"), 450);
+
+                // Phân tích vị trí sai từng chữ để báo lỗi rõ ràng cho học sinh
+                const diffHtml = buildCharacterDiff(cleanUser, cleanExpected, isEssay);
+
+                fbEl.className = "rounded-xl p-3.5 text-xs sm:text-sm bg-rose-50 border border-rose-300 text-rose-900 space-y-2 animate-pop";
+                fbEl.innerHTML = `
+                    <div class="font-bold text-rose-700 flex items-center gap-1.5">
+                        <span>❌</span> <span>BÁO LỖI SAI TỪNG CHỮ (Hãy sửa lại và nộp lại để lấy điểm!):</span>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-lg border border-rose-200 space-y-1">
+                        <div><span class="font-semibold text-slate-600">Kiểm tra bài nhập của bạn:</span> ${diffHtml}</div>
+                        <div class="text-emerald-700 font-semibold">
+                            <span>✅ Đáp án chuẩn từng chữ:</span>
+                            <span class="bg-emerald-100 px-2 py-0.5 rounded font-bold select-all">${escapeHtml(expected)}</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            updateStats();
+        }
+
+        /**
+         * Tạo chuỗi đánh dấu trực quan ký tự sai đầu tiên và sự chênh lệch độ dài
+         */
+        function buildCharacterDiff(userStr, expectedStr, ignoreCase = false) {
+            let result = "";
+            let firstErrorPos = -1;
+
+            for (let i = 0; i < userStr.length; i++) {
+                const uChar = userStr[i];
+                const eChar = expectedStr[i];
+                const isCharMatch = eChar !== undefined && (
+                    ignoreCase
+                        ? uChar.toLocaleLowerCase('vi-VN') === eChar.toLocaleLowerCase('vi-VN')
+                        : uChar === eChar
+                );
+
+                if (isCharMatch) {
+                    result += `<span class="text-emerald-700 font-bold">${escapeHtml(uChar)}</span>`;
+                } else {
+                    if (firstErrorPos === -1) firstErrorPos = i + 1;
+                    const displayChar = uChar === " " ? "␣" : escapeHtml(uChar);
+                    result += `<span class="bg-rose-200 text-rose-900 font-black px-0.5 rounded underline decoration-rose-600">${displayChar}</span>`;
+                }
+            }
+
+            let detailNote = "";
+            if (firstErrorPos !== -1) {
+                const expectedChar = expectedStr[firstErrorPos - 1];
+                const expDisplay = expectedChar === undefined
+                    ? "thừa kí tự"
+                    : (expectedChar === " " ? "khoảng trắng" : `"${escapeHtml(expectedChar)}"`);
+                detailNote = `<div class="text-xs text-rose-600 mt-1">↳ Sai từ kí tự thứ <strong>${firstErrorPos}</strong> (cần là: <strong>${expDisplay}</strong>).</div>`;
+            } else if (userStr.length < expectedStr.length) {
+                detailNote = `<div class="text-xs text-rose-600 mt-1">↳ Bạn nhập còn thiếu <strong>${expectedStr.length - userStr.length}</strong> kí tự so với đáp án chuẩn.</div>`;
+            }
+
+            return `<span class="font-mono text-sm tracking-wide">${result}</span>${detailNote}`;
+        }
+
+        function escapeHtml(text) {
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function formatNum(num) {
+            return num.toFixed(2).replace(".", ",");
+        }
+
+        /**
+         * CẬP NHẬT BẢNG THỐNG KÊ ĐIỂM BÊN CẠNH HỌ VÀ TÊN HỌC SINH (THANG ĐIỂM 10)
+         */
+        function updateStats() {
+            // Tính điểm Phần I (12 câu = 4,00 điểm)
+            let p1CorrectCount = 0;
+            Object.values(state.mcqAnswers).forEach(ans => {
+                if (ans.isCorrect) {
+                    p1CorrectCount++;
+                }
+            });
+            const p1Score = (p1CorrectCount / 12) * 4.0;
+
+            // Tính điểm Phần II (6 ý x 0,50đ = 3,00 điểm)
+            let p2Score = 0;
+            let p2CorrectCount = 0;
+            Object.values(state.shortAnswers).forEach(ans => {
+                if (ans.isCorrect) {
+                    p2Score += ans.points;
+                    p2CorrectCount++;
+                }
+            });
+
+            // Tính điểm Phần III (6 ý x 0,50đ = 3,00 điểm)
+            let p3Score = 0;
+            let p3CorrectCount = 0;
+            Object.values(state.essayAnswers).forEach(ans => {
+                if (ans.isCorrect) {
+                    p3Score += ans.points;
+                    p3CorrectCount++;
+                }
+            });
+
+            const totalScore10 = p1Score + p2Score + p3Score; // Tổng = 4,00 + 3,00 + 3,00 = 10,00 điểm
+
+            // Tính số câu đã hoàn thành
+            const p1Done = Object.keys(state.mcqAnswers).length;
+            const p2DoneQuestions = shortAnswerData.filter(q =>
+                q.parts.every(p => state.shortAnswers[`${q.id}${p.subKey}`]?.isCorrect)
+            ).length;
+            const p3DoneQuestions = essayData.filter(q =>
+                q.parts.every(p => state.essayAnswers[`${q.id}${p.subKey}`]?.isCorrect)
+            ).length;
+            const totalDoneQuestions = p1Done + p2DoneQuestions + p3DoneQuestions;
+
+            // Cập nhật thanh trên cùng & bảng thống kê
+            document.getElementById("live-score").textContent = formatNum(totalScore10);
+            document.getElementById("stat-total-score").textContent = formatNum(totalScore10);
+            document.getElementById("stat-progress").textContent = `${totalDoneQuestions} / 18 câu`;
+
+            document.getElementById("stat-p1-score").textContent = `${formatNum(p1Score)} / 4,00 đ`;
+            document.getElementById("stat-p1-count").textContent = `Đúng ${p1CorrectCount}/12 câu`;
+
+            document.getElementById("stat-p2-score").textContent = `${formatNum(p2Score)} / 3,00 đ`;
+            document.getElementById("stat-p2-count").textContent = `Đúng ${p2CorrectCount}/6 ý`;
+
+            document.getElementById("stat-p3-score").textContent = `${formatNum(p3Score)} / 3,00 đ`;
+            document.getElementById("stat-p3-count").textContent = `Đúng ${p3CorrectCount}/6 ý`;
+
+            // Xếp loại học lực ôn tập theo thang điểm 10
+            const badge = document.getElementById("stat-rank-badge");
+            if (totalDoneQuestions === 0) {
+                badge.className = "mt-3 px-4 py-1.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600";
+                badge.textContent = "Đang thực hiện bài ôn tập...";
+            } else if (totalScore10 >= 9.0) {
+                badge.className = "mt-3 px-4 py-1.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800";
+                badge.textContent = "🌟 Xuất sắc! Nắm vững kiến thức Vật lí 7";
+            } else if (totalScore10 >= 7.0) {
+                badge.className = "mt-3 px-4 py-1.5 rounded-full text-xs font-extrabold bg-blue-100 text-blue-800";
+                badge.textContent = "👍 Khá giỏi! Tiếp tục hoàn thiện các câu còn lại";
+            } else if (totalScore10 >= 5.0) {
+                badge.className = "mt-3 px-4 py-1.5 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800";
+                badge.textContent = "📘 Đạt yêu cầu! Cố gắng luyện tập thêm nhé";
+            } else {
+                badge.className = "mt-3 px-4 py-1.5 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-800";
+                badge.textContent = "💪 Đang tích lũy điểm số...";
+            }
+        }
+
+        function scrollToResult() {
+            document.getElementById("result-board").scrollIntoView({ behavior: "smooth" });
+        }
+
+        function resetGame() {
+            state.mcqAnswers = {};
+            state.shortAnswers = {};
+            state.essayAnswers = {};
+            renderAllSections();
+            updateStats();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+    </script>
+</body>
+</html>
